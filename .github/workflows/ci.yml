@@ -28,6 +28,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # The extension bundles the shared core from <root>/src, whose `iconv-lite`
+      # import resolves against the repository root, so root deps must exist.
+      - name: Install repository dependencies
+        run: npm ci --no-audit --no-fund
       - name: Build and smoke-test the VS Code extension
         working-directory: editors/vscode
         run: |
