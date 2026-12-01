@@ -1,0 +1,47 @@
+{
+  "name": "mojibake-rescue",
+  "version": "0.1.0",
+  "description": "Detect, repair and convert Chinese mojibake: GBK/Big5/Shift-JIS to UTF-8, BOM handling, Excel-friendly CSV output.",
+  "keywords": [
+    "mojibake",
+    "encoding",
+    "gbk",
+    "gb18030",
+    "big5",
+    "utf-8",
+    "bom",
+    "csv",
+    "excel",
+    "cli",
+    "chinese"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "mojibake": "bin/mojibake.js"
+  },
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "web/",
+    "docs/screenshot.png",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/",
+    "start": "node src/cli.js serve",
+    "demo": "node scripts/demo.js"
+  },
+  "dependencies": {
+    "iconv-lite": "^0.6.3"
+  }
+}

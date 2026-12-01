@@ -1,0 +1,167 @@
+/**
+ * Encoding detection.
+ *
+ * Strategy:
+ * 1. A byte-order mark is authoritative.
+ * 2. Pure ASCII is valid UTF-8 and needs no guessing.
+ * 3. Strict UTF-8 validation settles the most common case; anything that fails
+ *    strict validation is definitely not UTF-8.
+ * 4. Remaining candidates are decoded strictly (invalid sequences disqualify a
+ *    candidate) and ranked by {@link scoreText}.
+ */
+
+import { scoreText, artifactCount } from './text.js';
+
+const UTF8 = new TextDecoder('utf-8', { fatal: true });
+const STRICT = {
+  'utf-8': UTF8,
+  gb18030: new TextDecoder('gb18030', { fatal: true }),
+  big5: new TextDecoder('big5', { fatal: true }),
+  shift_jis: new TextDecoder('shift_jis', { fatal: true }),
+  'euc-kr': new TextDecoder('euc-kr', { fatal: true }),
+};
+const LENIENT = {
+  'utf-8': new TextDecoder('utf-8'),
+  gb18030: new TextDecoder('gb18030'),
+  big5: new TextDecoder('big5'),
+  shift_jis: new TextDecoder('shift_jis'),
+  'euc-kr': new TextDecoder('euc-kr'),
+  'windows-1252': new TextDecoder('windows-1252'),
+  'utf-16le': new TextDecoder('utf-16le'),
+  'utf-16be': new TextDecoder('utf-16be'),
+};
+
+export const LEGACY_CANDIDATES = ['gb18030', 'big5', 'shift_jis', 'euc-kr', 'windows-1252'];
+
+/** @typedef {{encoding: string, confidence: number, bom: string, score: number, artifacts: number, alternatives: Array<{encoding: string, score: number}>}} Detection */
+
+/**
+ * Detect the BOM, if any.
+ * @param {Buffer} buf - Raw bytes.
+ * @returns {'utf-8'|'utf-16le'|'utf-16be'|'none'} bom kind
+ */
+export function detectBom(buf) {
+  if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) return 'utf-8';
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) return 'utf-16le';
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) return 'utf-16be';
+  return 'none';
+}
+
+/**
+ * Strip the BOM bytes from a buffer.
+ * @param {Buffer} buf - Raw bytes.
+ * @returns {{body: Buffer, bom: string}} body without BOM, and the BOM kind
+ */
+export function stripBom(buf) {
+  const bom = detectBom(buf);
+  if (bom === 'utf-8') return { body: buf.subarray(3), bom };
+  if (bom === 'utf-16le' || bom === 'utf-16be') return { body: buf.subarray(2), bom };
+  return { body: buf, bom };
+}
+
+/**
+ * Decode bytes, returning null instead of throwing on invalid input.
+ * @param {Buffer} buf - Raw bytes.
+ * @param {string} encoding - Encoding label.
+ * @param {boolean} [fatal=true] - Reject invalid sequences.
+ * @returns {string|null} decoded text, or null when the bytes are invalid
+ */
+export function tryDecode(buf, encoding, fatal = true) {
+  try {
+    const decoder = fatal ? STRICT[encoding] : LENIENT[encoding];
+    if (!decoder) return null;
+    return decoder.decode(buf);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Detect the most likely encoding of a byte buffer.
+ * @param {Buffer} buf - Raw bytes.
+ * @returns {Detection} detection result with ranked alternatives
+ */
+export function detectEncoding(buf) {
+  if (buf.length === 0) {
+    return { encoding: 'utf-8', confidence: 1, bom: 'none', score: 0, artifacts: 0, alternatives: [] };
+  }
+
+  const bom = detectBom(buf);
+  if (bom !== 'none') {
+    const body = stripBom(buf).body;
+    const encoding = bom === 'utf-8' ? 'utf-8' : bom;
+    const text = tryDecode(body, encoding, false) ?? '';
+    return {
+      encoding,
+      confidence: 1,
+      bom,
+      score: scoreText(text),
+      artifacts: artifactCount(text),
+      alternatives: [],
+    };
+  }
+
+  let asciiOnly = true;
+  for (const byte of buf) {
+    if (byte > 0x7f) {
+      asciiOnly = false;
+      break;
+    }
+  }
+  if (asciiOnly) {
+    const text = tryDecode(buf, 'utf-8', true) ?? '';
+    return {
+      encoding: 'utf-8',
+      confidence: 1,
+      bom: 'none',
+      score: scoreText(text),
+      artifacts: 0,
+      alternatives: [],
+    };
+  }
+
+  const utf8 = tryDecode(buf, 'utf-8', true);
+  if (utf8 !== null) {
+    return {
+      encoding: 'utf-8',
+      confidence: 1,
+      bom: 'none',
+      score: scoreText(utf8),
+      artifacts: artifactCount(utf8),
+      alternatives: [],
+    };
+  }
+
+  /** @type {Array<{encoding: string, score: number}>} */
+  const ranked = [];
+  for (const encoding of LEGACY_CANDIDATES) {
+    const fatal = encoding !== 'windows-1252';
+    const text = tryDecode(buf, encoding, fatal);
+    if (text === null) continue;
+    ranked.push({ encoding, score: scoreText(text) });
+  }
+  ranked.sort((a, b) => b.score - a.score);
+
+  const best = ranked[0];
+  if (!best) {
+    return {
+      encoding: 'windows-1252',
+      confidence: 0.1,
+      bom: 'none',
+      score: 0,
+      artifacts: 0,
+      alternatives: [],
+    };
+  }
+  const second = ranked[1]?.score ?? 0;
+  const confidence = Math.max(0.05, Math.min(1, 0.5 + (best.score - second) / 0.25));
+  const text = tryDecode(buf, best.encoding, false) ?? '';
+  return {
+    encoding: best.encoding,
+    confidence: Number(confidence.toFixed(2)),
+    bom: 'none',
+    score: Number(best.score.toFixed(3)),
+    artifacts: artifactCount(text),
+    alternatives: ranked.slice(1, 4).map((r) => ({ ...r, score: Number(r.score.toFixed(3)) })),
+  };
+}
