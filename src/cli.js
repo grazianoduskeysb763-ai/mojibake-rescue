@@ -5,7 +5,7 @@
  * Exit codes: 0 success, 1 usage/runtime error, 2 nothing to do (no change needed).
  */
 
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, realpathSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { detectEncoding, stripBom } from './detect.js';
 import { convertBuffer, decodeBytes, TARGETS } from './convert.js';
@@ -26,11 +26,16 @@ const HELP = `mojibake-rescue ${VERSION} — 检测、修复与转换中文乱�
   --bom              输出带 BOM（Excel 打开 UTF-8 CSV 不乱码）
   --no-repair        只转编码，不做乱码修复
   --out <目录>       输出目录（默认与源文件同目录）
-  --in-place         原地覆盖源文件（会先备份为 .bak）
+  --in-place         原地覆盖源文件（会先备份为 .bak；已有备份时用 .bak.1、.bak.2，绝不覆盖旧备份）
+  --force            覆盖已存在的输出文件（默认拒绝，避免静默覆盖）
   --dry-run          只报告，不写文件
   -r, --recursive    递归处理目录
   -h, --help         显示帮助
   -v, --version      显示版本
+
+输出命名:
+  编码改变 -> <原名>.<目标编码>.<扩展名>   例: 销售数据.utf8.csv
+  仅修复   -> <原名>.fixed.<扩展名>        例: 报告.fixed.txt
 
 示例:
   mojibake detect 销售数据.csv
@@ -72,7 +77,7 @@ function parseArgs(argv) {
   return { flags, values, positional };
 }
 
-/** Collect the files a command should operate on. */
+/** Collect the files a command should operate on, de-duplicated by real path. */
 function collectFiles(paths, recursive) {
   const files = [];
   for (const entry of paths) {
@@ -85,7 +90,39 @@ function collectFiles(paths, recursive) {
       files.push(full);
     }
   }
-  return files;
+  // A junction, a symlink, `fix a.csv ./a.csv` or two overlapping globs all make
+  // the same file appear twice. Processing it twice with --in-place would rewrite
+  // its backup with already-converted bytes, destroying the only copy of the
+  // original. De-duplicate on the resolved path.
+  const seen = new Set();
+  const unique = [];
+  for (const file of files) {
+    let key = file;
+    try {
+      key = realpathSync.native(file);
+    } catch {
+      key = file;
+    }
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(file);
+  }
+  return unique;
+}
+
+/**
+ * Pick a backup path that never overwrites an existing backup.
+ * @param {string} file - Source file.
+ * @returns {string} unused backup path
+ */
+function nextBackupPath(file) {
+  let candidate = `${file}.bak`;
+  let index = 1;
+  while (existsSync(candidate)) {
+    candidate = `${file}.bak.${index}`;
+    index += 1;
+  }
+  return candidate;
 }
 
 const BINARY_EXT = new Set([
@@ -168,6 +205,7 @@ function commandFix(files, opts) {
   const repair = !opts.flags.has('no-repair');
   const inPlace = opts.flags.has('in-place');
   const dryRun = opts.flags.has('dry-run');
+  const force = opts.flags.has('force');
   const reports = [];
 
   for (const file of files) {
@@ -206,8 +244,18 @@ function commandFix(files, opts) {
     };
 
     if (!dryRun) {
-      if (target !== file) mkdirSync(dirname(target), { recursive: true });
-      else writeFileSync(`${file}.bak`, buf);
+      if (target !== file) {
+        // Never silently overwrite: an existing output file may be the user's
+        // own export, or another source file's product (e.g. `--out` flattening
+        // two directories that both contain report.csv).
+        if (existsSync(target) && !force) {
+          reports.push({ file, error: `目标已存在，未覆盖: ${target}（确认要覆盖请加 --force）` });
+          continue;
+        }
+        mkdirSync(dirname(target), { recursive: true });
+      } else {
+        writeFileSync(nextBackupPath(file), buf);
+      }
       writeFileSync(target, result.output);
     }
     reports.push(entry);

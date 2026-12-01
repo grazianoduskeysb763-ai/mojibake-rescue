@@ -139,9 +139,12 @@ export function analyze(buf, name = '') {
  */
 export function createHandler() {
   return async (req, res) => {
-    const url = new URL(req.url ?? '/', 'http://localhost');
-
     try {
+      // Parsing the request target can throw on malformed input (`//?/x`); keep it
+      // inside the handler's try so a single bad request returns 400 instead of
+      // crashing the whole server via an unhandled rejection.
+      const url = new URL(req.url ?? '/', 'http://localhost');
+
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname.endsWith('.js') || url.pathname.endsWith('.css'))) {
         serveStatic(res, url.pathname);
         return;

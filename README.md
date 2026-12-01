@@ -21,7 +21,7 @@ Excel 打开 CSV 全是 `濮撳悕`、网页复制的中文变成 `â€™`、�
 # 方式一：直接从 GitHub Release 装（无需 npm 账号）
 npm install -g https://github.com/grazianoduskeysb763-ai/mojibake-rescue/releases/download/v0.1.0/mojibake-rescue-0.1.0.tgz
 
-# 方式二：npm（发布后可用）
+# 方式二：npm —— **尚未发布**，现在执行会 404，请先用方式一
 npm install -g mojibake-rescue
 
 mojibake detect 销售数据.csv
@@ -77,7 +77,7 @@ $ mojibake repair demo/乱码报告.txt
 | 能力 | 说明 |
 |---|---|
 | 编码检测 | UTF-8 / UTF-8 BOM / UTF-16LE / GB18030(GBK) / Big5 / Shift-JIS / EUC-KR / Windows-1252 |
-| 乱码修复 | UTF-8 被当 GBK、Big5、Latin-1 读；GBK 被当 Latin-1 读；多次错误解码叠加 |
+| 乱码修复 | UTF-8 被当 GBK / Latin-1 读；GBK 被当 Latin-1 读；中间编码可无损还原的叠加（如 latin1 系）。UTF-8 被当 Big5 读只能部分修复——解码时字节已被替换，丢了就补不回 |
 | 文件转换 | 目标编码 `utf-8` / `gb18030` / `big5` / `utf-16le`，可选 BOM |
 | 批量处理 | 目录递归、输出目录、原地覆盖（自动 `.bak`）、`--dry-run` |
 | 脚本集成 | `--json` 输出，退出码语义化 |
@@ -127,8 +127,9 @@ npm run bench     # 一条命令跑出准确率
 ## 开发
 
 ```bash
-npm test              # 33 个测试：检测 / 修复 / 转换 / CLI / HTTP
-npm run demo          # 生成演示文件到 demo/
+npm test              # 70 个测试（69 通过 + 1 个歧义案例按设计跳过）
+npm run bench         # 语料库跑分：检测准确率 / 修复准确率 / 误伤
+npm run demo          # 生成示例文件到 demo/（第一次跑示例前需要）
 npm start             # 启动网页版
 ```
 
