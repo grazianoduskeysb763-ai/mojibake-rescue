@@ -31,7 +31,7 @@ jobs:
       - name: Build and smoke-test the VS Code extension
         working-directory: editors/vscode
         run: |
-          npm ci --no-audit --no-fund --ignore-scripts
+          npm ci --no-audit --no-fund
           npm run build
           node scripts/activate.smoke.cjs
           npx --yes @vscode/vsce package --out mojibake-rescue-vscode-0.1.0.vsix
