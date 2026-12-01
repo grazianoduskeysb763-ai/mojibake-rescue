@@ -12,6 +12,10 @@ Everything runs locally. No network calls, no uploads.
 ## Quick start
 
 ```bash
+# Option 1: install straight from the GitHub release (no npm account needed)
+npm install -g https://github.com/grazianoduskeysb763-ai/mojibake-rescue/releases/download/v0.1.0/mojibake-rescue-0.1.0.tgz
+
+# Option 2: npm (once published)
 npm install -g mojibake-rescue
 
 mojibake detect sales.csv

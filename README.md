@@ -18,7 +18,11 @@ Excel 打开 CSV 全是 `濮撳悕`、网页复制的中文变成 `â€™`、�
 ## 快速开始
 
 ```bash
-npm install -g mojibake-rescue   # 或 npx mojibake-rescue
+# 方式一：直接从 GitHub Release 装（无需 npm 账号）
+npm install -g https://github.com/grazianoduskeysb763-ai/mojibake-rescue/releases/download/v0.1.0/mojibake-rescue-0.1.0.tgz
+
+# 方式二：npm（发布后可用）
+npm install -g mojibake-rescue
 
 mojibake detect 销售数据.csv
 mojibake fix 销售数据.csv --bom          # 生成 销售数据.utf8.csv，Excel 直接打开不乱码
