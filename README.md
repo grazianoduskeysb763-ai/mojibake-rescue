@@ -41,7 +41,9 @@ mojibake serve --port 18080
 编辑器里直接看到真实编码、一键修乱码：
 
 ```bash
-code --install-extension https://github.com/grazianoduskeysb763-ai/mojibake-rescue/releases/download/v0.1.0/mojibake-rescue-vscode-0.1.0.vsix
+# 下载 .vsix 后安装（code 命令不认 http 地址，必须先落盘）
+curl -L -o mojibake.vsix https://github.com/grazianoduskeysb763-ai/mojibake-rescue/releases/download/v0.1.0/mojibake-rescue-vscode-0.1.0.vsix
+code --install-extension mojibake.vsix
 ```
 
 装好后：右下角状态栏显示当前文件编码（带 `BOM` / `可修复` 标记），`Ctrl+Shift+P` 输入「乱码」即可使用三个命令：检测编码、修复乱码、转 UTF-8（带 BOM）。修复通过编辑器编辑应用，**保存前可用 Ctrl+Z 撤销**。
