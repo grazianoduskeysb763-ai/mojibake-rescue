@@ -14,7 +14,7 @@
  */
 
 import iconv from 'iconv-lite';
-import { textQuality } from './text.js';
+import { textQuality, charStats } from './text.js';
 import { encodeViaTable } from './codec.js';
 
 const REPLACEMENT = '\uFFFD';
@@ -80,7 +80,9 @@ function attempt(text, from, to) {
   } else {
     const encoded = encodeViaTable(text, from);
     if (encoded === null) return null;
-    if (encoded.skipped > Math.max(1, Math.floor(text.length * 0.02))) return null;
+    // A character the table cannot hold would silently vanish from the output.
+    // Real repairs never need to drop characters, so refuse rather than lose data.
+    if (encoded.skipped > 0) return null;
     bytes = encoded.bytes;
   }
   if (bytes.length === 0) return null;
@@ -100,6 +102,10 @@ function repairRun(input, maxRounds) {
   const repairs = [];
 
   for (let round = 0; round < maxRounds; round += 1) {
+    const inStats = charStats(current);
+    const inCjkRatio = inStats.n > 0 ? inStats.cjk / inStats.n : 0;
+    const cjkDominant = inCjkRatio > 0.8;
+
     let best = null;
     for (const [from, to] of CHAINS) {
       const candidate = attempt(current, from, to);
@@ -107,6 +113,19 @@ function repairRun(input, maxRounds) {
       const next = textQuality(candidate);
       const scoreGain = next.score - quality.score;
       const artifactGain = quality.artifacts - next.artifacts;
+
+      // A relative gain alone is not enough. Rare-but-legitimate Chinese scores
+      // close to zero (none of its characters are in the common set), so almost
+      // any re-interpretation "improves" it: 茅盾 -> é, 篮球 -> Ϲ. When the input
+      // is clearly Chinese, the result must still be Chinese and must actually
+      // look like readable text.
+      if (cjkDominant) {
+        const outStats = charStats(candidate);
+        const outCjkRatio = outStats.n > 0 ? outStats.cjk / outStats.n : 0;
+        if (outCjkRatio < 0.5) continue;
+        if (next.score < 0.5) continue;
+      }
+
       const better = scoreGain > 0.04 || (artifactGain >= 1 && scoreGain > -0.02);
       if (!better) continue;
       if (best === null || next.score > best.quality.score) {
@@ -131,11 +150,13 @@ function repairRun(input, maxRounds) {
 export function repairText(input, { maxRounds = 3 } = {}) {
   if (!input) return { text: input, repairs: [], changed: false, lostBytes: 0 };
 
-  // Fast path: nothing that looks like corruption means there is nothing to fix.
-  // Without this, every clean file pays for the full chain search, which is
-  // dominated by re-encoding the whole buffer once per candidate.
+  // Fast path: nothing that looks like corruption AND already plausible text
+  // means there is nothing to fix. The score condition matters: rare-but-valid
+  // Chinese (茅盾, 篮球) also has zero artifacts but scores near zero, and must
+  // still be examined — and then rejected by the language check in repairRun.
   const initial = textQuality(input);
-  if (initial.artifacts === 0) {
+  if (!/[^\x00-\x7f]/.test(input)) return { text: input, repairs: [], changed: false, lostBytes: 0 };
+  if (initial.artifacts === 0 && initial.score >= 0.55) {
     return { text: input, repairs: [], changed: false, lostBytes: 0 };
   }
 

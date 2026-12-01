@@ -11,13 +11,16 @@
 | `utf8-as-gbk` | UTF-8 被 GB18030 读过一次 | utf-8 | utf-8 | ✅ | 正确 ✅ |
 | `gbk-as-latin1` | GBK 被 Latin-1 读过一次 | utf-8 | utf-8 | ✅ | 正确 ✅ |
 | `latin1-as-cp1252` | UTF-8 被 CP1252 读过一次（西文） | utf-8 | utf-8 | ✅ | 正确 ✅ |
-| `truncated-utf8` | 截断的 UTF-8 尾部 | utf-8 | utf-8 | ✅ | 正确 ✅ |
+| `truncated-utf8` | 截断的 UTF-8 尾部 | utf-8 | utf-8 | ✅ | 不改动 ✅ |
+| `gbk-mostly-ascii` | 以 ASCII 为主的 GBK CSV | gb18030 | gb18030 | ✅ | 不改动 ✅ |
+| `clean-utf8-rare` | 合法 UTF-8 的生僻字短文本 | utf-8 | utf-8 | ✅ | 不改动 ✅ |
+| `utf8-as-gbk-short` | 短乱码串（UTF-8 被 GB18030 读过） | utf-8 | utf-8 | ✅ | 正确 ✅ |
 | `ascii-only` | 纯 ASCII | utf-8 | utf-8 | ✅ | 不改动 ✅ |
 | `empty-file` | 空文件 | utf-8 | utf-8 | ✅ | 不改动 ✅ |
 | `short-two-hanzi-gbk` | 只有两个汉字的 GBK 文件 | gb18030 | gb18030 | ✅ | 不改动 ✅ |
 | `big-log-gbk` | 约 1 MB 的 GBK 日志 | gb18030 | gb18030 | ✅ | 不改动 ✅ |
 
-- 检测准确率：**15/15**（100.0%）
+- 检测准确率：**18/18**（100.0%）
 - 修复准确率：**4/4**（100.0%）
 - 误伤（把干净文件改坏）：**0**
-- 全量跑完耗时：409 ms（最大样本 0.81 MB）
+- 全量跑完耗时：477 ms（最大样本 0.81 MB）

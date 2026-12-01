@@ -77,6 +77,36 @@ export function tryDecode(buf, encoding, fatal = true) {
 }
 
 /**
+ * Length of the longest prefix that is itself completely valid UTF-8.
+ *
+ * Used to tell "the file is UTF-8 but the last character was cut off" from
+ * "this is not UTF-8 at all": only a tail gap of a few bytes may be excused.
+ *
+ * @param {Buffer} buf - Raw bytes.
+ * @returns {number} byte length of the valid prefix
+ */
+export function utf8PrefixLength(buf) {
+  let i = 0;
+  let complete = 0;
+  while (i < buf.length) {
+    const lead = buf[i];
+    let need;
+    if (lead < 0x80) need = 0;
+    else if (lead >= 0xc2 && lead <= 0xdf) need = 1;
+    else if (lead >= 0xe0 && lead <= 0xef) need = 2;
+    else if (lead >= 0xf0 && lead <= 0xf4) need = 3;
+    else return complete;
+    if (i + need >= buf.length) return complete;
+    for (let k = 1; k <= need; k += 1) {
+      if ((buf[i + k] & 0xc0) !== 0x80) return complete;
+    }
+    i += need + 1;
+    complete = i;
+  }
+  return complete;
+}
+
+/**
  * Detect the most likely encoding of a byte buffer.
  * @param {Buffer} buf - Raw bytes.
  * @returns {Detection} detection result with ranked alternatives
@@ -136,14 +166,20 @@ export function detectEncoding(buf) {
   // in the middle of a multi-byte sequence. Treating these as a legacy encoding
   // would "repair" perfectly good Chinese into mojibake, so recognise them as
   // UTF-8 with a damaged tail instead.
+  //
+  // The damage must actually be at the *tail*. A GBK CSV such as
+  // `id,name,note\n7,文件,ok\n` is mostly ASCII with a few invalid bytes in the
+  // middle; without this check it was classified as truncated UTF-8 and every
+  // Chinese character was destroyed into U+FFFD.
   const lenientUtf8 = tryDecode(buf, 'utf-8', false);
   if (lenientUtf8 !== null) {
     const bad = (lenientUtf8.match(/\uFFFD/g) ?? []).length;
     const ratio = bad / Math.max(1, lenientUtf8.length);
+    const gap = buf.length - utf8PrefixLength(buf);
     const survivors = lenientUtf8.replace(/\uFFFD/g, '');
     const survivorsScore = scoreText(survivors);
     const hasCjk = /[\u4e00-\u9fff]/.test(survivors);
-    if (bad > 0 && bad <= 3 && ratio < 0.2 && (hasCjk || survivorsScore >= 0.25)) {
+    if (bad > 0 && bad <= 3 && ratio < 0.2 && gap > 0 && gap <= 3 && (hasCjk || survivorsScore >= 0.25)) {
       return {
         encoding: 'utf-8',
         confidence: 0.7,
