@@ -37,7 +37,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test",
     "start": "node src/cli.js serve",
     "demo": "node scripts/demo.js"
   },
