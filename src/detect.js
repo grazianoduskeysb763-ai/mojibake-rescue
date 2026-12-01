@@ -132,6 +132,30 @@ export function detectEncoding(buf) {
     };
   }
 
+  // Nearly-valid UTF-8: a download that stopped mid-character, or a log cut off
+  // in the middle of a multi-byte sequence. Treating these as a legacy encoding
+  // would "repair" perfectly good Chinese into mojibake, so recognise them as
+  // UTF-8 with a damaged tail instead.
+  const lenientUtf8 = tryDecode(buf, 'utf-8', false);
+  if (lenientUtf8 !== null) {
+    const bad = (lenientUtf8.match(/\uFFFD/g) ?? []).length;
+    const ratio = bad / Math.max(1, lenientUtf8.length);
+    const survivors = lenientUtf8.replace(/\uFFFD/g, '');
+    const survivorsScore = scoreText(survivors);
+    const hasCjk = /[\u4e00-\u9fff]/.test(survivors);
+    if (bad > 0 && bad <= 3 && ratio < 0.2 && (hasCjk || survivorsScore >= 0.25)) {
+      return {
+        encoding: 'utf-8',
+        confidence: 0.7,
+        bom: 'none',
+        score: Number(survivorsScore.toFixed(3)),
+        artifacts: bad,
+        truncated: true,
+        alternatives: [],
+      };
+    }
+  }
+
   /** @type {Array<{encoding: string, score: number}>} */
   const ranked = [];
   for (const encoding of LEGACY_CANDIDATES) {

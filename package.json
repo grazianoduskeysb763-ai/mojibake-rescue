@@ -51,6 +51,8 @@
   "scripts": {
     "test": "node --test",
     "start": "node src/cli.js serve",
+    "bench": "node bench/run.js",
+    "bench:markdown": "node bench/run.js --markdown",
     "demo": "node scripts/demo.js"
   },
   "dependencies": {

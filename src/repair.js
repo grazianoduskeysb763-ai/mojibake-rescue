@@ -131,6 +131,14 @@ function repairRun(input, maxRounds) {
 export function repairText(input, { maxRounds = 3 } = {}) {
   if (!input) return { text: input, repairs: [], changed: false, lostBytes: 0 };
 
+  // Fast path: nothing that looks like corruption means there is nothing to fix.
+  // Without this, every clean file pays for the full chain search, which is
+  // dominated by re-encoding the whole buffer once per candidate.
+  const initial = textQuality(input);
+  if (initial.artifacts === 0) {
+    return { text: input, repairs: [], changed: false, lostBytes: 0 };
+  }
+
   if (!input.includes(REPLACEMENT)) {
     const { text, repairs } = repairRun(input, maxRounds);
     return { text, repairs, changed: text !== input, lostBytes: 0 };
