@@ -78,6 +78,7 @@
   },
   "devDependencies": {
     "@vscode/vsce": "^3.2.1",
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.24.0",
+    "iconv-lite": "^0.6.3"
   }
 }
