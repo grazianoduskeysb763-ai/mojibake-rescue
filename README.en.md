@@ -1,5 +1,8 @@
 # mojibake-rescue
 
+[![ci](https://github.com/grazianoduskeysb763-ai/mojibake-rescue/actions/workflows/ci.yml/badge.svg)](https://github.com/grazianoduskeysb763-ai/mojibake-rescue/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-informational.svg)](LICENSE)
+
 > Rescue Chinese text from mojibake: turn `锟斤拷`, `鏂囦欢` and `cafÃ©` back into readable text, and export CSV files that Excel opens correctly.
 
 When Excel shows `濮撳悕` instead of `姓名`, or a pasted string turns into `â€™`, the data is usually intact — the bytes were simply decoded with the wrong encoding. This tool detects the real encoding, repairs the already-corrupted text, and converts files to UTF-8 (optionally with BOM) so modern tools open them correctly.

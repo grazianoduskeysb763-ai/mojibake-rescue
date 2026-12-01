@@ -1,5 +1,8 @@
 # 乱码急救箱 (mojibake-rescue)
 
+[![ci](https://github.com/grazianoduskeysb763-ai/mojibake-rescue/actions/workflows/ci.yml/badge.svg)](https://github.com/grazianoduskeysb763-ai/mojibake-rescue/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-informational.svg)](LICENSE)
+
 > 把「锟斤拷」「鏂囦欢」「cafÃ©」救回正常中文。自动识别 GBK / Big5 / Shift-JIS / UTF-8，一个命令导出 Excel 不再乱码的 CSV。
 
 ![网页版界面](docs/screenshot.png)
