@@ -36,6 +36,16 @@ mojibake serve --port 18080
 # 浏览器打开 http://127.0.0.1:18080
 ```
 
+### VS Code 插件
+
+编辑器里直接看到真实编码、一键修乱码：
+
+```bash
+code --install-extension https://github.com/grazianoduskeysb763-ai/mojibake-rescue/releases/download/v0.1.0/mojibake-rescue-vscode-0.1.0.vsix
+```
+
+装好后：右下角状态栏显示当前文件编码（带 `BOM` / `可修复` 标记），`Ctrl+Shift+P` 输入「乱码」即可使用三个命令：检测编码、修复乱码、转 UTF-8（带 BOM）。修复通过编辑器编辑应用，**保存前可用 Ctrl+Z 撤销**。
+
 ## 实际效果
 
 ```

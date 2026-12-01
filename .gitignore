@@ -2,6 +2,8 @@ node_modules/
 demo/
 *.log
 *.bak
+*.tgz
 .DS_Store
 docs/PRODUCT.md
-*.tgz
+editors/vscode/dist/
+editors/vscode/*.vsix

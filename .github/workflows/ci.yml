@@ -20,3 +20,22 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm ci --no-audit --no-fund
       - run: npm test
+
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and smoke-test the VS Code extension
+        working-directory: editors/vscode
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          npm run build
+          node scripts/activate.smoke.cjs
+          npx --yes @vscode/vsce package --out mojibake-rescue-vscode-0.1.0.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: editors/vscode/mojibake-rescue-vscode-0.1.0.vsix

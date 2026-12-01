@@ -1,0 +1,83 @@
+{
+  "name": "mojibake-rescue-vscode",
+  "displayName": "乱码急救箱 (Mojibake Rescue)",
+  "description": "检测并修复中文乱码：GBK/Big5/Shift-JIS 编码识别，一键修复「锟斤拷」类乱码，导出 Excel 友好的 UTF-8 CSV。",
+  "version": "0.1.0",
+  "publisher": "grazianoduskeysb763-ai",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/grazianoduskeysb763-ai/mojibake-rescue.git",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "encoding",
+    "gbk",
+    "gb18030",
+    "big5",
+    "mojibake",
+    "chinese",
+    "utf-8",
+    "bom",
+    "csv"
+  ],
+  "activationEvents": [],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "mojibake.detect",
+        "title": "检测当前文件编码",
+        "category": "乱码急救箱"
+      },
+      {
+        "command": "mojibake.fix",
+        "title": "修复当前文件乱码",
+        "category": "乱码急救箱"
+      },
+      {
+        "command": "mojibake.convertToUtf8",
+        "title": "转换为 UTF-8（带 BOM，Excel 友好）",
+        "category": "乱码急救箱"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "mojibake.detect",
+          "when": "resourceScheme == file",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "mojibake.detect",
+          "when": "resourceScheme == file || editorFocus"
+        },
+        {
+          "command": "mojibake.fix",
+          "when": "resourceScheme == file || editorFocus"
+        },
+        {
+          "command": "mojibake.convertToUtf8",
+          "when": "resourceScheme == file || editorFocus"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/extension.js --bundle --external:vscode --format=cjs --platform=node --target=node20 --outfile=dist/extension.js",
+    "vscode:prepublish": "npm run build",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.0"
+  }
+}
