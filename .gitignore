@@ -4,3 +4,4 @@ demo/
 *.bak
 .DS_Store
 docs/PRODUCT.md
+*.tgz

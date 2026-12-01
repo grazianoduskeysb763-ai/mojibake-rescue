@@ -16,6 +16,18 @@
     "chinese"
   ],
   "license": "MIT",
+  "author": "grazianoduskeysb763-ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/grazianoduskeysb763-ai/mojibake-rescue.git"
+  },
+  "homepage": "https://github.com/grazianoduskeysb763-ai/mojibake-rescue#readme",
+  "bugs": {
+    "url": "https://github.com/grazianoduskeysb763-ai/mojibake-rescue/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "engines": {
     "node": ">=20"
